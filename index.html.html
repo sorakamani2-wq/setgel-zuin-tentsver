@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сэтгэл зүйн тэнцвэр ба Эрүүл амьдралын урлаг</title>
+  <meta name="description" content="Хөгжлийн бэрхшээлтэй иргэдэд зориулсан хүртээмжтэй сэтгэл зүйн эрүүл мэндийн мэдээллийн сайт.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Montserrat:wght@400;500;600&subset=cyrillic&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #FBF8F7;
+      --blush: #F5DFE3;
+      --blush-2: #E8C5CC;
+      --accent: #C98A96;
+      --text: #3D252B;
+      --muted: #6E4F57;
+      --card: #FFFFFF;
+      --line: rgba(61, 37, 43, .14);
+      --fs: 1;
+      --radius: 24px;
+    }
+
+    /* Өндөр контраст: хар дэвсгэр, тод шар/цагаан текст */
+    body.high-contrast {
+      --bg: #000000;
+      --blush: #000000;
+      --blush-2: #1a1a1a;
+      --accent: #FFFF00;
+      --text: #FFFF00;
+      --muted: #FFFFFF;
+      --card: #000000;
+      --line: #FFFF00;
+    }
+    body.high-contrast .btn, body.high-contrast .a11y-btn.active, body.high-contrast .tab[aria-selected="true"] { color: #000; }
+    body.high-contrast .section, body.high-contrast .card, body.high-contrast .tile, body.high-contrast .footer { border: 2px solid #FFFF00; }
+    body.high-contrast svg * { stroke: #FFFF00 !important; fill: none !important; }
+
+    /* Хөдөлгөөн багасгах */
+    body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+      animation: none !important; transition: none !important; scroll-behavior: auto !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+
+    * { box-sizing: border-box; }
+    html { font-size: calc(16px * var(--fs)); scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif; line-height: 1.6;
+      transition: background .3s, color .3s;
+    }
+    h1, h2, h3, .logo { font-family: 'Unbounded', 'Montserrat', 'Segoe UI', Arial, sans-serif; line-height: 1.2; margin: 0; }
+    p { margin: 0 0 .6rem; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* ---------- Хүртээмжийн самбар ---------- */
+    .a11y-bar {
+      position: sticky; top: 0; z-index: 1000;
+      background: var(--text); color: var(--bg);
+      padding: .55rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem;
+      justify-content: space-between;
+    }
+    body.high-contrast .a11y-bar { background: #000; color: #FFFF00; border-bottom: 2px solid #FFFF00; }
+    .a11y-title { font-weight: 600; font-size: .85rem; }
+    .a11y-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+    .a11y-btn {
+      font: inherit; font-weight: 600; font-size: .8rem; cursor: pointer;
+      background: var(--blush); color: #3D252B; border: 1px solid transparent;
+      padding: .4rem .8rem; border-radius: 999px;
+    }
+    body.high-contrast .a11y-btn { background: #000; color: #FFFF00; border: 1px solid #FFFF00; }
+    .a11y-btn:hover, .a11y-btn.active { background: var(--accent); color: #3D252B; }
+    body.high-contrast .a11y-btn:hover, body.high-contrast .a11y-btn.active { background: #FFFF00; color: #000; }
+    #fontLabel { min-width: 3rem; text-align: center; font-weight: 700; font-size: .85rem; }
+    #ttsStatus { width: 100%; font-size: .75rem; min-height: 1em; opacity: .9; }
+
+    /* Нийт дууны хэмжээ */
+    .vol-group { display: flex; align-items: center; gap: .35rem; padding: .15rem .55rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); }
+    body.high-contrast .vol-group { border-color: #FFFF00; }
+    .vol-group input[type=range] { width: 110px; accent-color: var(--accent); cursor: pointer; }
+    #volLabel { min-width: 3.4rem; text-align: center; font-weight: 700; font-size: .8rem; }
+
+    .page { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1rem 0; display: flex; flex-direction: column; gap: 1.6rem; }
+
+    .section { background: var(--blush); border-radius: var(--radius); padding: clamp(1.2rem, 3vw, 2rem); }
+    .section.white { background: var(--card); border: 1px solid var(--line); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.2rem; }
+    .section-title { font-size: clamp(1.2rem, 2.6vw, 1.7rem); font-weight: 600; margin-bottom: 1rem; }
+    .eyebrow { font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+    .btn {
+      display: inline-block; font: inherit; font-weight: 600; font-size: .95rem; cursor: pointer; text-decoration: none;
+      background: var(--accent); color: #3D252B; border: 2px solid var(--accent);
+      padding: .7rem 1.4rem; border-radius: 999px; transition: transform .2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn.ghost { background: transparent; border-color: var(--text); color: var(--text); }
+    body.high-contrast .btn.ghost { color: #FFFF00; border-color: #FFFF00; }
+
+    /* ---------- Нүүр ---------- */
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .8rem; margin-bottom: 1.6rem; }
+    .logo { font-weight: 700; font-size: 1.05rem; }
+    .nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .nav a { text-decoration: none; font-weight: 500; font-size: .82rem; padding: .4rem .85rem; border-radius: 999px; background: rgba(255,255,255,.6); }
+    body.high-contrast .nav a { background: #000; border: 1px solid #FFFF00; }
+    .nav a:hover { background: var(--card); }
+    .hero-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.2rem; align-items: stretch; }
+    .hero-title { font-size: clamp(1.5rem, 4vw, 2.7rem); font-weight: 700; }
+    .hero-art { background: var(--blush-2); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; min-height: 220px; overflow: hidden; }
+    .hero-art svg { width: 100%; height: 100%; max-height: 300px; }
+    .hero-bottom { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.2rem; margin-top: 1.2rem; align-items: center; }
+    .btn-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .notice { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: 14px; padding: .8rem 1rem; font-size: .85rem; margin-top: 1rem; }
+
+    /* ---------- 4-ийн эсрэг 1 ---------- */
+    .pillars { display: grid; grid-template-columns: 1fr 1.25fr 1fr; grid-template-rows: auto auto; gap: 1rem; align-items: start; }
+    .pillar-btn {
+      width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem;
+    }
+    .pillar-btn:hover { background: var(--blush-2); }
+    body.high-contrast .pillar-btn:hover { background: #1a1a1a; }
+    .pillar-btn .ttl { display: flex; justify-content: space-between; gap: .5rem; align-items: center; font-weight: 600; }
+    .pillar-btn .ico { font-size: 1.5rem; }
+    .pillar-btn .detail { display: none; margin-top: .7rem; font-size: .88rem; color: var(--muted); }
+    .pillar-btn[aria-expanded="true"] .detail { display: block; }
+    .pillar-btn .hint { font-size: .75rem; color: var(--muted); }
+    .p1 { grid-column: 1; grid-row: 1; } .p2 { grid-column: 1; grid-row: 2; }
+    .p3 { grid-column: 3; grid-row: 1; } .p4 { grid-column: 3; grid-row: 2; }
+    .breath { grid-column: 2; grid-row: 1 / span 2; background: var(--card); border: 1px solid var(--line); border-radius: 32px; padding: 1.4rem; text-align: center; }
+    .breath-stage { position: relative; width: 220px; height: 220px; margin: 1rem auto; display: flex; align-items: center; justify-content: center; }
+    .breath-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--accent); }
+    .breath-circle {
+      width: 100%; height: 100%; border-radius: 50%;
+      background: radial-gradient(circle, var(--blush-2), var(--accent));
+      transform: scale(.55); transition-property: transform; transition-timing-function: ease-in-out; transition-duration: 1s;
+    }
+    body.high-contrast .breath-circle { background: #000; border: 4px solid #FFFF00; }
+    .breath-text { position: absolute; font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: 1.05rem; color: #3D252B; text-align: center; }
+    body.high-contrast .breath-text { color: #FFFF00; }
+    .breath-count { font-size: 2rem; display: block; }
+
+    /* ---------- Дадал + видео ---------- */
+    .habit-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.2rem; align-items: start; }
+    .video-wrap { border-radius: var(--radius); overflow: hidden; background: var(--card); border: 1px solid var(--line); }
+    .video-wrap iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+    .video-ph { aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; text-align: center; padding: 1rem; color: var(--muted); font-size: .9rem; }
+    .tabs { display: flex; gap: .4rem; margin-bottom: .8rem; flex-wrap: wrap; }
+    .tab { font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer; padding: .5rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+    .tab[aria-selected="true"] { background: var(--accent); color: #3D252B; border-color: var(--accent); }
+    .tab-panel ul { margin: 0; padding-left: 1.1rem; }
+    .tab-panel li { margin-bottom: .5rem; }
+
+    /* ---------- Bento цомог ---------- */
+    .bento { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 150px; gap: .8rem; }
+    .tile { position: relative; border-radius: var(--radius); overflow: hidden; background: linear-gradient(135deg, var(--blush), var(--blush-2)); border: 1px solid var(--line); }
+    .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .tile .fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 3rem; opacity: .5; }
+    .tile figcaption {
+      position: absolute; left: .6rem; right: .6rem; bottom: .6rem; z-index: 2;
+      background: rgba(251, 248, 247, .92); color: #3D252B; border-radius: 16px; padding: .5rem .75rem; font-size: .8rem; font-weight: 500;
+    }
+    body.high-contrast .tile figcaption { background: #000; color: #FFFF00; border: 1px solid #FFFF00; }
+    .tile { margin: 0; }
+    .t1 { grid-column: span 2; grid-row: span 2; }
+    .t2 { grid-column: span 1; grid-row: span 1; }
+    .t3 { grid-column: span 1; grid-row: span 2; }
+    .t4 { grid-column: span 1; grid-row: span 1; }
+    .t5 { grid-column: span 2; grid-row: span 1; }
+    .t6 { grid-column: span 1; grid-row: span 1; }
+
+    /* ---------- Заавар ---------- */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: start; }
+    .step { background: var(--blush); border-radius: var(--radius); padding: 1.2rem; }
+    .step:nth-child(2) { margin-top: 1.6rem; }
+    .step:nth-child(3) { margin-top: 3.2rem; }
+    body.high-contrast .step { border: 2px solid #FFFF00; }
+    .step .ico { width: 56px; height: 56px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: .7rem; }
+    .step h3 { font-size: 1rem; margin-bottom: .4rem; }
+    .step p { font-size: .88rem; color: var(--muted); }
+
+    /* ---------- Санал асуулга + статистик ---------- */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; align-items: start; }
+    fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+    legend { font-weight: 600; font-size: .92rem; margin-bottom: .4rem; padding: 0; }
+    .opts { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .opt { position: relative; }
+    .opt input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+    .opt span { display: inline-block; padding: .5rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: .88rem; font-weight: 500; }
+    .opt input:checked + span { background: var(--accent); color: #3D252B; border-color: var(--accent); font-weight: 600; }
+    .opt input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 2px; }
+    select { width: 100%; font: inherit; padding: .65rem .9rem; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+    #formStatus { font-weight: 600; min-height: 1.4em; margin-top: .6rem; font-size: .9rem; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+    .stat { aspect-ratio: 1 / 1; display: flex; flex-direction: column; justify-content: center; text-align: center; background: var(--blush); border-radius: var(--radius); padding: .8rem; }
+    .stat:nth-child(2), .stat:nth-child(3) { background: var(--blush-2); }
+    body.high-contrast .stat { border: 2px solid #FFFF00; background: #000 !important; }
+    .stat .num { font-family: 'Unbounded', sans-serif; font-weight: 700; font-size: clamp(1.4rem, 3.4vw, 2.2rem); }
+    .stat .lbl { font-size: .8rem; color: var(--muted); font-weight: 500; }
+    .stat .src { font-size: .65rem; color: var(--muted); margin-top: .3rem; }
+
+    /* ---------- FAQ ---------- */
+    details { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: .8rem 1.1rem; margin-bottom: .7rem; }
+    summary { cursor: pointer; font-weight: 600; }
+    details p { margin: .6rem 0 0; color: var(--muted); font-size: .9rem; }
+    .faq-art { background: var(--blush); border-radius: var(--radius); padding: 1.4rem; min-height: 300px; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
+    body.high-contrast .faq-art { border: 2px solid #FFFF00; }
+    .faq-art svg { width: 100%; height: auto; }
+
+    /* ---------- Footer ---------- */
+    .footer { background: var(--blush); border-radius: 32px 32px 0 0; padding: 1.8rem; margin-top: 1.6rem; }
+    .footer-in { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.2rem; }
+    .footer ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .footer small { display: block; width: 100%; text-align: center; color: var(--muted); margin-top: .5rem; }
+
+    /* ---------- Хөвөгч гүйлгэх товчнууд ---------- */
+    .scroll-nav {
+      position: fixed; right: 1rem; bottom: 1rem; z-index: 900;
+      display: flex; flex-direction: column; gap: .6rem;
+    }
+    .scroll-btn {
+      display: flex; align-items: center; justify-content: center; gap: .3rem;
+      min-width: 3.2rem; height: 3.2rem; padding: 0 .9rem;
+      font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer;
+      background: var(--accent); color: #3D252B;
+      border: 2px solid var(--blush-2); border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(61, 37, 43, .22);
+      opacity: 0; visibility: hidden; transform: translateY(8px);
+      transition: opacity .25s, transform .25s, visibility .25s;
+    }
+    .scroll-btn.show { opacity: 1; visibility: visible; transform: translateY(0); }
+    .scroll-btn:hover { background: var(--blush-2); }
+    .scroll-btn .arrow { font-size: 1.25rem; line-height: 1; }
+    body.high-contrast .scroll-btn { background: #000; color: #FFFF00; border: 3px solid #FFFF00; box-shadow: none; }
+    body.high-contrast .scroll-btn:hover { background: #FFFF00; color: #000; }
+
+    @media (max-width: 860px) {
+      .scroll-btn .txt { display: none; }
+      .scroll-btn { width: 3.2rem; padding: 0; }
+      .hero-grid, .hero-bottom, .habit-grid, .two-col, .steps { grid-template-columns: 1fr; }
+      .pillars { grid-template-columns: 1fr; }
+      .breath { grid-column: 1; grid-row: 1; }
+      .p1, .p2, .p3, .p4 { grid-column: 1; grid-row: auto; }
+      .step:nth-child(2), .step:nth-child(3) { margin-top: 0; }
+      .bento { grid-template-columns: repeat(2, 1fr); }
+      .t1 { grid-column: span 2; } .t5 { grid-column: span 2; } .t3 { grid-row: span 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ХБИ ХҮРТЭЭМЖИЙН САМБАР -->
+  <div class="a11y-bar" role="region" aria-label="Хүртээмжийн тохиргоо">
+    <span class="a11y-title">♿ Хүртээмжийн тохиргоо</span>
+    <div class="a11y-tools">
+      <button class="a11y-btn" type="button" onclick="changeFont(-0.1)" aria-label="Үсгийг жижигрүүлэх">A-</button>
+      <span id="fontLabel" aria-live="polite">100%</span>
+      <button class="a11y-btn" type="button" onclick="changeFont(0.1)" aria-label="Үсгийг томруулах">A+</button>
+      <button class="a11y-btn" type="button" id="contrastBtn" onclick="toggleContrast()" aria-pressed="false">Өндөр контраст</button>
+      <button class="a11y-btn" type="button" id="motionBtn" onclick="toggleMotion()" aria-pressed="false">Хөдөлгөөн багасгах</button>
+      <button class="a11y-btn" type="button" onclick="readAloud()">🔊 Текст унших</button>
+      <button class="a11y-btn" type="button" onclick="stopReading()">⏹ Зогсоох</button>
+      <div class="vol-group" role="group" aria-label="Нийт дууны хэмжээ">
+        <button class="a11y-btn" type="button" onclick="MasterAudio.step(-10)" aria-label="Дуу багасгах">Дуу -</button>
+        <input type="range" id="volSlider" min="0" max="100" step="1" value="100" aria-label="Нийт дууны хэмжээ" oninput="MasterAudio.setVolume(this.value)">
+        <button class="a11y-btn" type="button" onclick="MasterAudio.step(10)" aria-label="Дуу нэмэх">Дуу +</button>
+        <span id="volLabel" aria-live="polite">100%</span>
+        <button class="a11y-btn" type="button" id="muteBtn" onclick="MasterAudio.toggleMute()" aria-pressed="false">🔇 Дуу хаах</button>
+      </div>
+      <button class="a11y-btn" type="button" onclick="resetA11y()">Тохиргоо сэргээх</button>
+    </div>
+    <div id="ttsStatus" role="status" aria-live="polite"></div>
+  </div>
+
+  <div id="page" class="page">
+
+    <!-- НҮҮР ХЭСЭГ -->
+    <header class="section" id="top">
+      <div class="topbar">
+        <span class="logo">🌸 Тэнцвэр</span>
+        <nav class="nav" aria-label="Үндсэн цэс">
+          <a href="#pillars">Дасгал</a>
+          <a href="#habits">Өдрийн дадал</a>
+          <a href="#gallery">Хэв маяг</a>
+          <a href="#guide">Заавар</a>
+          <a href="#survey">Санал асуулга</a>
+          <a href="#faq">Асуулт хариулт</a>
+        </nav>
+      </div>
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow">Сэтгэл зүйн эрүүл мэнд · Хүртээмжтэй сайт</p>
+          <h1 class="hero-title">Сэтгэл зүйн тэнцвэр ба Эрүүл амьдралын урлаг</h1>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg" role="img">
+            <rect width="400" height="260" fill="#E8C5CC"/>
+            <circle cx="290" cy="85" r="46" fill="#FBF8F7" opacity=".9"/>
+            <path d="M0 190 Q90 130 180 175 T400 160 V260 H0Z" fill="#F5DFE3"/>
+            <path d="M0 220 Q110 170 220 210 T400 200 V260 H0Z" fill="#C98A96" opacity=".75"/>
+            <g fill="#FBF8F7" opacity=".95">
+              <ellipse cx="110" cy="150" rx="14" ry="30" transform="rotate(-25 110 150)"/>
+              <ellipse cx="130" cy="146" rx="14" ry="32"/>
+              <ellipse cx="150" cy="150" rx="14" ry="30" transform="rotate(25 150 150)"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="hero-bottom">
+        <p>Стресс, нойргүйдэл, сэтгэл түгшилтийг даван туулахад туслах энгийн дасгал, өдөр тутмын дадал, найдвартай мэдээллийг нэг дор, бүх хүнд хүртээмжтэй хэлбэрээр хүргэнэ.</p>
+        <div class="btn-row">
+          <a class="btn" href="#pillars">Амьсгалын дасгал эхлэх</a>
+          <a class="btn ghost" href="#survey">Санал асуулга бөглөх</a>
+        </div>
+      </div>
+      <div class="notice" role="note">
+        Энэ сайтын агуулга нь ерөнхий мэдээлэл бөгөөд оношилгоо, эмчилгээг орлохгүй. Байдал хүндэрвэл эмч, сэтгэл зүйчид хандаарай. Амь насанд аюултай яаралтай үед <strong>103</strong> (түргэн тусламж) руу залгана уу.
+      </div>
+    </header>
+
+    <main style="display:contents">
+
+    <!-- 4-ИЙН ЭСРЭГ 1: ТӨВ БҮТЭЦ -->
+    <section class="section" id="pillars" aria-labelledby="pillarsTitle">
+      <h2 class="section-title" id="pillarsTitle">Сэтгэл зүйн 4 тулгуур ба амьсгалын дасгал</h2>
+      <div class="pillars">
+
+        <div class="breath">
+          <h3 style="font-size:1.05rem;">4-7-8 амьсгалын дасгал</h3>
+          <p style="color:var(--muted); font-size:.88rem; margin-top:.4rem;">Амьсгал ав (4 сек) → Түгж (7 сек) → Гарга (8 сек)</p>
+          <div class="breath-stage" aria-hidden="false">
+            <div class="breath-ring"></div>
+            <div class="breath-circle" id="breathCircle"></div>
+            <div class="breath-text" role="timer" aria-live="polite"><span id="breathLabel">Бэлэн үү?</span><span class="breath-count" id="breathCount"></span></div>
+          </div>
+          <p id="breathCycles" style="font-size:.85rem; color:var(--muted);">Давталт: 0</p>
+          <button class="btn" type="button" id="breathBtn" onclick="toggleBreath()">Эхлэх</button>
+        </div>
+
+        <button class="pillar-btn p1" type="button" aria-expanded="false" onclick="togglePillar(this)">
+          <span class="ttl"><span><span class="ico">😴</span> Нойрны эрүүл ахуй</span><span class="hint">＋</span></span>
+          <span class="detail">Амралтын өдрүүдэд ч ойролцоо цагт унтаж, сэрэх. Унтахаас 30–60 минутын өмнө дэлгэцээс хол байж, өрөөгөө харанхуй, чимээгүй, сэрүүн байлгах. Үдээс хойш кофе, эрчим хүчний ундаа багасгах.</span>
+        </button>
+        <button class="pillar-btn p2" type="button" aria-expanded="false" onclick="togglePillar(this)">
+          <span class="ttl"><span><span class="ico">💗</span> Сэтгэл хөдлөлөө удирдах</span><span class="hint">＋</span></span>
+          <span class="detail">Мэдрэмжээ нэрлэж сур: «Би одоо түгшиж байна». Тэр даруй хариу үйлдэл хийхийн оронд 3 удаа удаан амьсгалж, юу болсныг бичиж үз. 5-4-3-2-1 дасгалаар анхаарлаа одоогийн мөчид төвлөрүүл.</span>
+        </button>
+        <button class="pillar-btn p3" type="button" aria-expanded="false" onclick="togglePillar(this)">
+          <span class="ttl"><span><span class="ico">📵</span> Дижитал хоргүйжүүлэлт</span><span class="hint">＋</span></span>
+          <span class="detail">Өдөрт нэг цагийг утасгүй өнгөрүүл. Хоолны үеэр болон орондоо утас ашиглахгүй байх дүрэм тогтоо. Мэдэгдлээ багасгаж, нийгмийн сүлжээний хугацаандаа хязгаар тавь.</span>
+        </button>
+        <button class="pillar-btn p4" type="button" aria-expanded="false" onclick="togglePillar(this)">
+          <span class="ttl"><span><span class="ico">🙏</span> Талархлын дадал</span><span class="hint">＋</span></span>
+          <span class="detail">Орой бүр өнөөдөр сайхан болсон 1–3 зүйлээ бич. Жижиг зүйл ч болно: халуун цай, найзын мессеж. Долоо хоногийн эцэст бичсэнээ эргэн унш.</span>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- ӨДӨР ТУТМЫН ДАДАЛ + ВИДЕО -->
+    <section class="section" id="habits" aria-labelledby="habitsTitle">
+      <h2 class="section-title" id="habitsTitle">Өдөр тутмын дадал ба видео хичээл</h2>
+      <div class="habit-grid">
+        <div>
+          <div class="video-wrap" id="videoBox"></div>
+          <p style="font-size:.8rem; color:var(--muted); margin-top:.5rem;">Стресс тайлах богино бясалгал, сунгалтын дасгалын бичлэг.</p>
+        </div>
+        <div class="card">
+          <div class="tabs" role="tablist" aria-label="Өдрийн хэсэг">
+            <button class="tab" role="tab" id="tab-morning" aria-controls="panel" aria-selected="true" data-k="morning" type="button">🌅 Өглөө</button>
+            <button class="tab" role="tab" id="tab-day" aria-controls="panel" aria-selected="false" data-k="day" type="button" tabindex="-1">☀️ Өдөр</button>
+            <button class="tab" role="tab" id="tab-evening" aria-controls="panel" aria-selected="false" data-k="evening" type="button" tabindex="-1">🌙 Орой</button>
+          </div>
+          <div class="tab-panel" id="panel" role="tabpanel" aria-labelledby="tab-morning" tabindex="0"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENTO ЦОМОГ -->
+    <section class="section white" id="gallery" aria-labelledby="galTitle">
+      <h2 class="section-title" id="galTitle">Эрүүл амьдралын хэв маяг</h2>
+      <div class="bento">
+        <figure class="tile t1"><span class="fallback" aria-hidden="true">🧘</span><img src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=900&q=70" alt="Өглөөний йогийн дасгал хийж буй хүн" loading="lazy" onerror="this.remove()"><figcaption>Өдөр бүрийн жижиг алхам том өөрчлөлт авчирна.</figcaption></figure>
+        <figure class="tile t2"><span class="fallback" aria-hidden="true">🥗</span><img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=600&q=70" alt="Эрүүл хоолны таваг" loading="lazy" onerror="this.remove()"><figcaption>Тэнцвэртэй хооллолт.</figcaption></figure>
+        <figure class="tile t3"><span class="fallback" aria-hidden="true">🌲</span><img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=600&q=70" alt="Нарны гэрэлтэй ой" loading="lazy" onerror="this.remove()"><figcaption>Байгальд алхах нь толгойг цэвэрлэнэ.</figcaption></figure>
+        <figure class="tile t4"><span class="fallback" aria-hidden="true">📚</span><img src="https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=600&q=70" alt="Номын тавиур" loading="lazy" onerror="this.remove()"><figcaption>Өдөрт 15 минут ном.</figcaption></figure>
+        <figure class="tile t5"><span class="fallback" aria-hidden="true">🌅</span><img src="https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=900&q=70" alt="Нар жаргах үеэр бясалгаж буй хүн" loading="lazy" onerror="this.remove()"><figcaption>Амьсгалаа сонсох минут бол амралт.</figcaption></figure>
+        <figure class="tile t6"><span class="fallback" aria-hidden="true">🍵</span><img src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=600&q=70" alt="Тэмдэглэлийн дэвтэр ба халуун ундаа" loading="lazy" onerror="this.remove()"><figcaption>Бодлоо бичих нь хөнгөрүүлнэ.</figcaption></figure>
+      </div>
+    </section>
+
+    <!-- АШИГЛАХ ЗААВАР -->
+    <section class="section" id="guide" aria-labelledby="guideTitle">
+      <h2 class="section-title" id="guideTitle">Сайтыг хэрхэн ашиглах вэ</h2>
+      <div class="steps">
+        <div class="step"><div class="ico" aria-hidden="true">🔤</div><h3>1. Дэлгэцээ өөртөө тохируул</h3><p>Дээд самбараас A+ / A- товчоор үсгийн хэмжээг, «Өндөр контраст»-аар тод өнгийг, «Хөдөлгөөн багасгах»-аар анимэйшнийг тохируулна.</p></div>
+        <div class="step"><div class="ico" aria-hidden="true">🔊</div><h3>2. Текстээ сонс</h3><p>«Текст унших» товчийг дарж хуудасны бичвэрийг дуугаар сонсоно. «Зогсоох» товч шууд зогсооно. Тохиргоо таны хөтөч дээр хадгалагдана.</p></div>
+        <div class="step"><div class="ico" aria-hidden="true">🌬️</div><h3>3. Дасгал хийж, санал өг</h3><p>Амьсгалын дасгалыг эхлүүлж, дадлын зөвлөгөөг дагаад, санал асуулгаар сэтгэл санаа болон сайтын талаарх саналаа илгээ.</p></div>
+      </div>
+    </section>
+
+    <!-- САНАЛ АСУУЛГА + СТАТИСТИК -->
+    <section class="section white" id="survey" aria-labelledby="surveyTitle">
+      <h2 class="section-title" id="surveyTitle">Судалгаа ба санал асуулга</h2>
+      <div class="two-col">
+        <form id="surveyForm" class="card" onsubmit="submitSurvey(event)">
+          <h3 style="font-size:1rem; margin-bottom:1rem;">Таны санал</h3>
+          <fieldset>
+            <legend>Таны одоогийн сэтгэл санаа</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="mood" value="Сайн" required><span>😊 Сайн</span></label>
+              <label class="opt"><input type="radio" name="mood" value="Дунд"><span>😐 Дунд</span></label>
+              <label class="opt"><input type="radio" name="mood" value="Стресстэй"><span>😣 Стресстэй</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend><label for="fExercise" style="margin:0;">Аль дасгал танд таалагдсан бэ?</label></legend>
+            <select id="fExercise" required>
+              <option value="">Сонгоно уу</option>
+              <option>4-7-8 амьсгалын дасгал</option>
+              <option>Бясалгал</option>
+              <option>Сунгалтын дасгал</option>
+              <option>Нойрны эрүүл ахуйн зөвлөгөө</option>
+              <option>Талархлын дадал</option>
+              <option>Одоохондоо үзээгүй</option>
+            </select>
+          </fieldset>
+          <fieldset>
+            <legend>Сайтыг ашиглахад хэр эвтэйхэн байсан бэ?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="comfort" value="5" required><span>5 · Маш эвтэйхэн</span></label>
+              <label class="opt"><input type="radio" name="comfort" value="4"><span>4</span></label>
+              <label class="opt"><input type="radio" name="comfort" value="3"><span>3</span></label>
+              <label class="opt"><input type="radio" name="comfort" value="2"><span>2</span></label>
+              <label class="opt"><input type="radio" name="comfort" value="1"><span>1 · Эвгүй</span></label>
+            </div>
+          </fieldset>
+          <button class="btn" type="submit">Илгээх</button>
+          <p id="formStatus" role="status"></p>
+          <p style="font-size:.75rem; color:var(--muted);">Хариулт нэргүй. Хувийн мэдээлэл цуглуулахгүй.</p>
+        </form>
+
+        <div>
+          <div class="stats" id="statsGrid" aria-live="polite"></div>
+          <p style="font-size:.75rem; color:var(--muted); margin-top:.6rem;">Эхний хоёр үзүүлэлт санал асуулгын хариултаас шууд тооцогдоно.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" aria-labelledby="faqTitle">
+      <h2 class="section-title" id="faqTitle">Түгээмэл асуултууд</h2>
+      <div class="two-col">
+        <div>
+          <details><summary>Стресс ихэссэн үед хамгийн түрүүнд юу хийх вэ?</summary><p>Удаан гүнзгий амьсгалж, мөр хүзүүгээ сулруулж, нэг аяга ус уу. Ажлаа жижиг алхмуудад хуваа. Хэдэн долоо хоног үргэлжилбэл мэргэжилтэнтэй зөвлөлд.</p></details>
+          <details><summary>Нойр муудвал яах вэ?</summary><p>Тогтмол цагт унтаж, орой кофе болон дэлгэцийн хэрэглээг багасгаарай. Унтлагын өрөөгөө харанхуй, чимээгүй байлга. Удаан үргэлжилбэл эмчид хандана уу.</p></details>
+          <details><summary>Мэргэжлийн тусламж хэзээ хэрэгтэй вэ?</summary><p>Ажил, сурлага, харилцаанд саад болохуйц удаан үргэлжилсэн түгшүүр, гуниглал, эсвэл өөртөө хор хүргэх бодол төрвөл удалгүй эмч, сэтгэл зүйчид хандаарай. Аюултай үед 103 руу залга.</p></details>
+          <details><summary>Амьсгалын дасгал хэнд тохиромжгүй байж болох вэ?</summary><p>Амьсгалаа барих үед толгой эргэх, хөнгөн болох, эмзэг мэдрэмж төрвөл зогсоож, ердийн амьсгалд оръё. Амьсгалын болон зүрхний өвчинтэй бол эмчтэйгээ зөвлөлд.</p></details>
+          <details><summary>Миний өгсөн санал хаана хадгалагдах вэ?</summary><p>Сайт өгөгдлийн санд холбогдсон бол Supabase-д, үгүй бол зөвхөн таны хөтөч дээр хадгалагдана. Хариулт нэргүй.</p></details>
+        </div>
+        <div class="faq-art" aria-hidden="true">
+          <svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="320" height="180" rx="24" fill="#E8C5CC"/>
+            <path d="M0 120 Q40 80 80 120 T160 120 T240 120 T320 120 V180 H0Z" fill="#F5DFE3"/>
+            <path d="M0 145 Q40 115 80 145 T160 145 T240 145 T320 145 V180 H0Z" fill="#C98A96" opacity=".8"/>
+            <circle cx="240" cy="55" r="26" fill="#FBF8F7"/>
+          </svg>
+          <div>
+            <p class="eyebrow">Сануулга</p>
+            <p style="font-family:'Unbounded',sans-serif; font-weight:600; font-size:1.05rem;">Тусламж гуйх нь сул тал биш, өөрийгөө халамжилсан хэрэг.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="footer-in">
+        <div>
+          <span class="logo">🌸 Тэнцвэр</span>
+          <p style="font-size:.85rem; color:var(--muted); margin-top:.4rem;">Сэтгэл зүйн тэнцвэр ба Эрүүл амьдралын урлаг</p>
+        </div>
+        <nav aria-label="Хөлийн цэс">
+          <ul>
+            <li><a href="#top">Нүүр</a></li>
+            <li><a href="#pillars">Дасгал</a></li>
+            <li><a href="#habits">Дадал</a></li>
+            <li><a href="#survey">Санал асуулга</a></li>
+            <li><a href="#faq">Асуулт хариулт</a></li>
+          </ul>
+        </nav>
+        <div style="font-size:.85rem;">
+          <strong>Холбоо барих</strong><br>
+          И-мэйл: <a id="contactMail" href="#">—</a><br>
+          Яаралтай тусламж: <strong>103</strong>
+        </div>
+        <small>© <span id="yr"></span> Тэнцвэр · Зөвхөн мэдээллийн зорилготой</small>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Хөвөгч гүйлгэх товчнууд -->
+  <div class="scroll-nav" role="group" aria-label="Хуудас гүйлгэх товчнууд">
+    <button type="button" class="scroll-btn" id="scrollTopBtn" onclick="scrollPage('top')"
+            aria-label="Хуудасны дээд хэсэг рүү буцах" title="Хуудасны дээд хэсэг рүү буцах"><span class="arrow" aria-hidden="true">↑</span><span class="txt">Дээш</span></button>
+    <button type="button" class="scroll-btn" id="scrollBottomBtn" onclick="scrollPage('bottom')"
+            aria-label="Хуудасны доод хэсэг рүү гүйлгэх" title="Хуудасны доод хэсэг рүү гүйлгэх"><span class="arrow" aria-hidden="true">↓</span><span class="txt">Доош</span></button>
+  </div>
+
+  <script>
+    /* =====================================================================
+       ТОХИРГОО (САЙТЫГ ӨӨРИЙН ӨГӨГДЛИЙН САНТАЙ ХОЛБОХ)
+       1) supabase.com дээр төсөл үүсгэнэ.
+       2) Project Settings → API хэсгээс "Project URL" болон "anon public" түлхүүрийг авч доор оруулна.
+          (service_role түлхүүрийг ХЭЗЭЭ Ч энд бүү тавь.)
+       3) SQL Editor дээр хүснэгтээ үүсгэнэ:
+            create table wellbeing_survey (
+              id bigint generated always as identity primary key,
+              mood text not null,
+              favorite_exercise text,
+              comfort int check (comfort between 1 and 5),
+              created_at timestamptz default now()
+            );
+            alter table wellbeing_survey enable row level security;
+            create policy "insert for all" on wellbeing_survey for insert to anon with check (true);
+            create policy "select for all" on wellbeing_survey for select to anon using (true);
+       Хоосон үлдээвэл сайт локал (хөтөч дээр) хадгалах горимоор ажиллана.
+       ===================================================================== */
+    const SUPABASE_URL = "";
+    const SUPABASE_ANON_KEY = "";
+    const SURVEY_TABLE = "wellbeing_survey";
+
+    const YOUTUBE_ID = "";                 // 11 тэмдэгттэй YouTube видеоны ID (жишээ: бясалгал, сунгалт)
+    const CONTACT_EMAIL = "hello@example.com"; // өөрийн хаягаар солино
+
+    let sb = null;
+    try {
+      if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) { console.error(e); }
+
+    const $ = id => document.getElementById(id);
+    function setStatus(t) { $('ttsStatus').textContent = t || ''; }
+    function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+    /* ================= ХҮРТЭЭМЖ ================= */
+    let fs = 1;
+    function applyFont() {
+      document.documentElement.style.setProperty('--fs', fs);
+      $('fontLabel').textContent = Math.round(fs * 100) + '%';
+      store('mn_fs', fs);
+    }
+    function changeFont(d) { fs = Math.min(1.6, Math.max(0.8, Math.round((fs + d) * 10) / 10)); applyFont(); }
+    function toggleContrast() {
+      const on = document.body.classList.toggle('high-contrast');
+      $('contrastBtn').classList.toggle('active', on); $('contrastBtn').setAttribute('aria-pressed', on);
+      store('mn_hc', on ? '1' : '0');
+    }
+    function toggleMotion() {
+      const on = document.body.classList.toggle('reduce-motion');
+      $('motionBtn').classList.toggle('active', on); $('motionBtn').setAttribute('aria-pressed', on);
+      store('mn_rm', on ? '1' : '0');
+    }
+    function resetA11y() {
+      stopReading();
+      fs = 1; applyFont();
+      MasterAudio.reset();
+      document.body.classList.remove('high-contrast', 'reduce-motion');
+      ['contrastBtn', 'motionBtn'].forEach(id => { $(id).classList.remove('active'); $(id).setAttribute('aria-pressed', 'false'); });
+      ['mn_fs', 'mn_hc', 'mn_rm'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    }
+    (function restoreA11y() {
+      const f = parseFloat(load('mn_fs')); if (f) { fs = f; applyFont(); }
+      if (load('mn_hc') === '1') toggleContrast();
+      if (load('mn_rm') === '1') toggleMotion();
+    })();
+
+    /* ================= НИЙТ ДУУНЫ ХЭМЖЭЭ (MASTER VOLUME) =================
+       Сайт доторх БҮХ дууны эх үүсвэрийг нэг дороос удирдана:
+       1) Web Audio API  — бүх эх үүсвэрийг MasterAudio.output()-д холбоно (нэг GainNode).
+       2) SpeechSynthesis — utterance.volume = MasterAudio.effective()
+       3) YouTube IFrame  — player.setVolume() / mute() / unMute()
+       4) <audio>/<video> — MasterAudio.addMedia(element)
+       Анхаар: хөтөч компьютерийн системийн дууг өөрчилж чадахгүй, зөвхөн сайт доторх дууг удирдана.
+       ===================================================================== */
+    const MasterAudio = (() => {
+      let vol = 1, muted = false, ctx = null, master = null;
+      const players = [], medias = [];
+
+      const effective = () => (muted ? 0 : vol);
+
+      function getCtx() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+          master = ctx.createGain();
+          master.gain.value = effective();
+          master.connect(ctx.destination);
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      // Web Audio-ийн эх үүсвэр бүрийг энэ зангилаанд холбоно: source.connect(MasterAudio.output())
+      function output() { getCtx(); return master; }
+
+      function apply() {
+        const e = effective();
+        if (ctx && master) master.gain.setTargetAtTime(e, ctx.currentTime, 0.02);
+        players.forEach(p => {
+          try {
+            p.setVolume(Math.round(e * 100));
+            if (muted || e === 0) p.mute(); else p.unMute();
+          } catch (err) {}
+        });
+        medias.forEach(m => { m.volume = e; m.muted = (e === 0); });
+
+        const pct = Math.round(vol * 100);
+        const slider = $('volSlider'), label = $('volLabel'), mb = $('muteBtn');
+        if (slider) { slider.value = pct; slider.setAttribute('aria-valuetext', muted ? 'Дуу хаалттай' : 'Дууны хэмжээ ' + pct + '%'); }
+        if (label) label.textContent = muted ? 'Хаалттай' : pct + '%';
+        if (mb) { mb.textContent = muted ? '🔊 Дуу нээх' : '🔇 Дуу хаах'; mb.classList.toggle('active', muted); mb.setAttribute('aria-pressed', muted); }
+        store('mn_vol', pct); store('mn_mute', muted ? '1' : '0');
+      }
+
+      return {
+        effective,
+        output,
+        getCtx,
+        setVolume(v) {
+          vol = Math.min(1, Math.max(0, Number(v) / 100));
+          if (vol > 0) muted = false;
+          apply();
+        },
+        step(deltaPct) { this.setVolume(Math.round(vol * 100) + deltaPct); },
+        toggleMute() { muted = !muted; if (!muted && vol === 0) vol = 0.5; apply(); },
+        reset() { vol = 1; muted = false; apply(); },
+        addPlayer(p) { if (!players.includes(p)) players.push(p); apply(); },
+        addMedia(m) { if (!medias.includes(m)) medias.push(m); apply(); },
+        init() {
+          const v = parseFloat(load('mn_vol'));
+          if (!isNaN(v)) vol = Math.min(1, Math.max(0, v / 100));
+          muted = load('mn_mute') === '1';
+          apply();
+        }
+      };
+    })();
+    MasterAudio.init();
+
+    /* ================= ТЕКСТ УНШИХ (Web Speech API) ================= */
+    let ttsToken = 0;
+    function voicesReady() {
+      return new Promise(res => {
+        const s = window.speechSynthesis; if (!s) return res([]);
+        const v = s.getVoices(); if (v.length) return res(v);
+        let done = false; const fin = () => { if (!done) { done = true; res(s.getVoices()); } };
+        s.addEventListener('voiceschanged', fin, { once: true }); setTimeout(fin, 800);
+      });
+    }
+    function chunkText(text, max = 180) {
+      const sentences = text.replace(/\s+/g, ' ').match(/[^.!?…]+[.!?…]*/g) || [text];
+      const out = [];
+      sentences.forEach(s => {
+        s = s.trim(); if (!s) return;
+        if (s.length <= max) { out.push(s); return; }
+        let cur = '';
+        s.split(' ').forEach(w => {
+          if ((cur + ' ' + w).trim().length > max) { if (cur) out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim();
+        });
+        if (cur) out.push(cur);
+      });
+      return out;
+    }
+    async function readAloud() {
+      stopReading();
+      if (!('speechSynthesis' in window)) { setStatus('Таны хөтөч дуугаар унших боломжгүй байна.'); return; }
+      const token = ++ttsToken;
+      const chunks = chunkText($('page').innerText);
+      const voices = await voicesReady();
+      if (token !== ttsToken) return;
+      const mn = voices.find(v => v.lang && v.lang.toLowerCase().includes('mn'));
+      const ru = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+      const voice = mn || ru || null;
+      const lang = mn ? 'mn-MN' : (ru ? ru.lang : 'mn-MN');
+      setStatus(mn ? 'Монгол дуу хоолойгоор уншиж байна: ' + mn.name
+                   : (ru ? 'Монгол дуу хоолой олдсонгүй. Орлуулах дуу хоолойгоор уншиж байна (дуудлага ойролцоо).'
+                         : 'Монгол дуу хоолой олдсонгүй. Хөтөчийн үндсэн дуу хоолойгоор оролдож байна.'));
+      // Хэсэг бүрийг дарааллаар уншина. Хэсэг бүр эхлэхдээ нийт дууны хэмжээг шинээр авдаг тул
+      // гулсуурыг уншиж байх үед ч дараагийн хэсгээс өөрчлөлт хүчин төгөлдөр болно.
+      let idx = 0;
+      const speakNext = () => {
+        if (token !== ttsToken) return;
+        if (idx >= chunks.length) { setStatus(''); return; }
+        const u = new SpeechSynthesisUtterance(chunks[idx++]);
+        u.lang = lang; if (voice) u.voice = voice; u.rate = 0.95;
+        u.volume = MasterAudio.effective();
+        u.onend = speakNext;
+        u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') speakNext(); };
+        window.speechSynthesis.speak(u);
+      };
+      speakNext();
+    }
+    function stopReading() {
+      ttsToken++;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setStatus('');
+    }
+
+    /* ================= 4 ТУЛГУУР ================= */
+    function togglePillar(btn) {
+      const open = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', !open);
+      btn.querySelector('.hint').textContent = open ? '＋' : '−';
+    }
+
+    /* ================= 4-7-8 АМЬСГАЛЫН ДАСГАЛ ================= */
+    const PHASES = [
+      { name: 'Амьсгал ав', sec: 4, scale: 1 },
+      { name: 'Түгж',       sec: 7, scale: 1 },
+      { name: 'Гарга',      sec: 8, scale: 0.55 }
+    ];
+    let breathTimer = null, phaseIdx = 0, remain = 0, cycles = 0;
+
+    function setPhase(i) {
+      const p = PHASES[i], c = $('breathCircle');
+      phaseIdx = i; remain = p.sec;
+      $('breathLabel').textContent = p.name;
+      $('breathCount').textContent = remain;
+      c.style.transitionDuration = (i === 1 ? 0 : p.sec) + 's';
+      c.style.transform = 'scale(' + p.scale + ')';
+    }
+    function tick() {
+      remain--;
+      if (remain <= 0) {
+        if (phaseIdx === 2) { cycles++; $('breathCycles').textContent = 'Давталт: ' + cycles; setPhase(0); }
+        else setPhase(phaseIdx + 1);
+      } else {
+        $('breathCount').textContent = remain;
+      }
+    }
+    function toggleBreath() {
+      if (breathTimer) {
+        clearInterval(breathTimer); breathTimer = null;
+        $('breathBtn').textContent = 'Эхлэх';
+        $('breathLabel').textContent = 'Дууслаа';
+        $('breathCount').textContent = '';
+        $('breathCircle').style.transitionDuration = '1s';
+        $('breathCircle').style.transform = 'scale(.55)';
+        return;
+      }
+      cycles = 0; $('breathCycles').textContent = 'Давталт: 0';
+      $('breathBtn').textContent = 'Зогсоох';
+      $('breathCircle').style.transitionDuration = '0s';
+      $('breathCircle').style.transform = 'scale(.55)';
+      void $('breathCircle').offsetWidth;
+      setPhase(0);
+      breathTimer = setInterval(tick, 1000);
+    }
+
+    /* ================= ӨДРИЙН ДАДАЛ (ТАБ) ================= */
+    const HABITS = {
+      morning: ['Сэрээд эхний 10 минутад утсаа бүү үз.', 'Нэг аяга ус уу, цонхоо нээж цэвэр агаар сана.', '5 минут сунгалт эсвэл 4-7-8 амьсгалын дасгал хий.', 'Өнөөдрийн хамгийн чухал 1–3 зүйлээ бич.'],
+      day:     ['Цагт нэг удаа босож, мөр хүзүүгээ сунга.', 'Үдийн хоолондоо 20 минут зав гарга, дэлгэц харахгүй идэж үз.', 'Боломжтой бол 15–20 минут гадаа алх.', 'Түгшүүр төрвөл 5-4-3-2-1 дасгал хий.'],
+      evening: ['Унтахаас 30–60 минутын өмнө дэлгэц унтраа.', 'Талархсан 1–3 зүйлээ бич.', 'Маргаашийн төлөвлөгөөгөө товч бичээд толгойгоо амраа.', 'Өрөөгөө харанхуй, чимээгүй болгоод ойролцоо цагт ор.']
+    };
+    function showTab(k) {
+      document.querySelectorAll('.tab').forEach(t => {
+        const on = t.dataset.k === k;
+        t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      });
+      $('panel').setAttribute('aria-labelledby', 'tab-' + k);
+      $('panel').innerHTML = '<ul>' + HABITS[k].map(x => '<li>' + x + '</li>').join('') + '</ul>';
+    }
+    document.querySelectorAll('.tab').forEach(t => {
+      t.addEventListener('click', () => showTab(t.dataset.k));
+      t.addEventListener('keydown', e => {
+        const keys = ['morning', 'day', 'evening'];
+        let i = keys.indexOf(t.dataset.k);
+        if (e.key === 'ArrowRight') i = (i + 1) % 3; else if (e.key === 'ArrowLeft') i = (i + 2) % 3; else return;
+        showTab(keys[i]); $('tab-' + keys[i]).focus();
+      });
+    });
+    showTab('morning');
+
+    /* ================= YOUTUBE IFRAME API (дууг Master Volume-д холбох) ================= */
+    function loadYouTubeAPI() {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () {
+        if (typeof prev === 'function') prev();
+        document.querySelectorAll('iframe[data-yt]').forEach(f => {
+          new YT.Player(f.id, { events: { onReady: e => MasterAudio.addPlayer(e.target) } });
+        });
+      };
+      if (window.YT && window.YT.Player) { window.onYouTubeIframeAPIReady(); return; }
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(s);
+    }
+
+    /* ================= ВИДЕО ================= */
+    (function initVideo() {
+      const box = $('videoBox');
+      if (/^[\w-]{11}$/.test(YOUTUBE_ID)) {
+        const origin = location.protocol.startsWith('http') ? '&origin=' + encodeURIComponent(location.origin) : '';
+        box.innerHTML = '<iframe id="ytFrame" data-yt="1" src="https://www.youtube.com/embed/' + YOUTUBE_ID +
+          '?enablejsapi=1&rel=0' + origin + '" title="Бясалгал ба сунгалтын дасгалын бичлэг" ' +
+          'allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        loadYouTubeAPI();
+      } else {
+        box.innerHTML = '<div class="video-ph">Бичлэг удахгүй нэмэгдэнэ.<br>(Скриптийн YOUTUBE_ID хэсэгт YouTube видеоны ID-г оруулна уу.)</div>';
+      }
+    })();
+
+    /* ================= САНАЛ АСУУЛГА + СТАТИСТИК ================= */
+    let rows = [];            // {mood, favorite_exercise, comfort}
+    let localRows = [];
+    try { localRows = JSON.parse(load('mn_survey_rows') || '[]'); } catch (e) {}
+
+    function renderStats() {
+      const total = rows.length;
+      const stressed = rows.filter(r => r.mood === 'Стресстэй').length;
+      const pct = total ? Math.round(stressed / total * 100) + '%' : '—';
+      const cards = [
+        { num: String(total), lbl: 'Нийт хариулт', src: sb ? 'Supabase' : 'Энэ хөтөч дээрх' },
+        { num: pct, lbl: '«Стресстэй» гэж хариулсан', src: total ? stressed + ' / ' + total : 'Хариулт хүлээж байна' },
+        { num: '1 / 8', lbl: 'Дэлхийн хүн амын 8-ын 1 нь сэтгэцийн эрүүл мэндийн эмгэгтэй амьдарч байна', src: 'ДЭМБ, 2022 (2019 оны мэдээ)' },
+        { num: '7–9 цаг', lbl: 'Насанд хүрэгчдэд ерөнхийдөө зөвлөдөг нойрны хугацаа', src: 'Ерөнхий зөвлөмж' }
+      ];
+      $('statsGrid').innerHTML = cards.map(c =>
+        '<div class="stat"><div class="num">' + c.num + '</div><div class="lbl">' + c.lbl + '</div><div class="src">' + c.src + '</div></div>').join('');
+    }
+
+    async function loadRows() {
+      if (sb) {
+        try {
+          const { data, error } = await sb.from(SURVEY_TABLE).select('mood,favorite_exercise,comfort').limit(1000);
+          if (error) throw error;
+          rows = data || [];
+          renderStats(); return;
+        } catch (e) { console.error('Supabase-ээс татахад алдаа, локал руу шилжив:', e); }
+      }
+      rows = localRows.slice();
+      renderStats();
+    }
+
+    async function submitSurvey(ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      const row = {
+        mood: f.mood.value,
+        favorite_exercise: $('fExercise').value,
+        comfort: Number(f.comfort.value)
+      };
+      const st = $('formStatus');
+      st.textContent = 'Илгээж байна...';
+      let saved = false;
+      if (sb) {
+        try {
+          const { error } = await sb.from(SURVEY_TABLE).insert(row);
+          if (error) throw error;
+          saved = true;
+        } catch (e) { console.error('Supabase-д бичихэд алдаа, локал руу хадгаллаа:', e); }
+      }
+      if (!saved) {
+        localRows.push(row);
+        store('mn_survey_rows', JSON.stringify(localRows));
+      }
+      st.textContent = saved ? 'Баярлалаа! Таны хариулт хадгалагдлаа.' : 'Баярлалаа! Хариулт энэ хөтөч дээр хадгалагдлаа.';
+      f.reset();
+      loadRows();
+    }
+
+    /* ================= ХӨВӨГЧ ГҮЙЛГЭХ ТОВЧНУУД ================= */
+    function prefersNoMotion() {
+      return document.body.classList.contains('reduce-motion') ||
+             (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+    function scrollPage(where) {
+      const doc = document.documentElement;
+      const top = where === 'top' ? 0 : Math.max(doc.scrollHeight, document.body.scrollHeight);
+      window.scrollTo({ top: top, behavior: prefersNoMotion() ? 'auto' : 'smooth' });
+    }
+    function updateScrollButtons() {
+      const y = window.pageYOffset || document.documentElement.scrollTop;
+      const max = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - window.innerHeight;
+      $('scrollTopBtn').classList.toggle('show', y > 200);
+      $('scrollBottomBtn').classList.toggle('show', max > 120 && y < max - 40);
+    }
+    window.addEventListener('scroll', updateScrollButtons, { passive: true });
+    window.addEventListener('resize', updateScrollButtons);
+    window.addEventListener('load', updateScrollButtons);
+    updateScrollButtons();
+
+    /* ================= ДООД ХЭСЭГ ================= */
+    $('yr').textContent = new Date().getFullYear();
+    $('contactMail').textContent = CONTACT_EMAIL;
+    $('contactMail').href = 'mailto:' + CONTACT_EMAIL;
+    loadRows();
+  </script>
+</body>
+</html>
